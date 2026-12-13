@@ -1,25 +1,20 @@
 import type { Metadata } from "next";
-import { AntdRegistry } from "@ant-design/nextjs-registry";
-import { ConfigProvider } from "antd";
-import zhCN from "antd/locale/zh_CN";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "文献推送系统",
+  title: "Daily Briefing · 个人全网精选简报",
+  description: "AI 与科技、营养学前沿、咖啡领域及顶刊文献的个人每日整合简报",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="zh-CN">
-      <body>
-        <AntdRegistry>
-          <ConfigProvider
-            locale={zhCN}
-            theme={{ token: { colorPrimary: "#1677ff", borderRadius: 6 } }}
-          >
-            {children}
-          </ConfigProvider>
-        </AntdRegistry>
+      <body className="min-h-screen bg-[#FAF9F6] text-[#1C1917] selection:bg-[#1C1917] selection:text-[#FAF9F6]">
+        {children}
       </body>
     </html>
   );

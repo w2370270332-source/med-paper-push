@@ -1,180 +1,42 @@
-# med-paper-push
+# Daily Briefing v2 · 个人全网精选简报系统
 
-Daily medical literature digest with LLM-powered analysis, personalized email distribution, and Zotero auto-import. Built for preventive medicine & nutrition research.
+> 从旧版医学论文推送全面重构（旧版已完整备份在 `legacy-v1` 分支）。
+> 复用现有 Vercel 网址、Supabase 数据库、GitHub Actions 免费算力与 QQ SMTP 邮件通道，面向单人自用。
 
-## Features
+## 核心能力
 
-- **4-source scraping** — PubMed E-utilities (19 journals) + RSS/Atom (8 feeds) + medRxiv/bioRxiv + ClinicalTrials.gov
-- **LLM deep analysis** — 8-field structured extraction per paper (background, methods, findings, significance, limitations, relevance, relevance score 1-10) via DeepSeek
-- **Personalized distribution** — per-user research area preferences, CAS quartile filter, push frequency/time, relevance threshold
-- **Zotero auto-import** — one-click sync with 14 research-area collections, complete metadata (authors, volume, issue, pages, ISSN)
-- **Web dashboard** — Next.js 16 + Ant Design, Supabase Auth with invite codes, admin user management, email recipient management
-- **HTML email digest** — cards sorted by relevance score with bilingual titles, citation metadata, and color-coded LLM analysis
-- **Dual-cron reliability** — GitHub Actions (primary) + Vercel cron (backup trigger), concurrency-gated to prevent duplicate sends
-- **Obsidian integration** — auto-generate structured notes in Obsidian vault for knowledge base accumulation
+- **四大预设主题（网页端随时自由增删改）**：
+  1. **AI 与科技动态**：Tavily 全网检索 + 精选科技 RSS
+  2. **营养学热点与前沿**：Tavily 全网检索 + 权威科普/媒体 RSS
+  3. **咖啡领域**：Tavily 全网检索 + 精品咖啡垂直 RSS
+  4. **顶刊文献 · 营养与咖啡**：轻量 PubMed 顶刊抓取器（NEJM / Lancet / JAMA / BMJ / Nat Med / Cell Metab / AJCN / Food Chem / JAFC 等，精准过滤营养与咖啡领域）
+- **两阶段 AI 整合引擎 (`engine/`)**：去重过滤 → 结合个人兴趣与历史点赞/点踩反馈批量打分与跨源合并 → 仅对入选条目提取正文 → 主编级中文整合总结 + 3 句话今日速览。
+- **精美杂志风双端体验**：
+  - **Web 端 (`web/`)**：Next.js 16 + Tailwind CSS v4 极简阅读流（简报存档、收藏与反馈、主题与信源管理、推送控制与邮件原样预览）。
+  - **邮件端 (`engine/mailer.py`)**：600px 居中暖白 Newsletter 版式，100% Table + Inline CSS，兼容 QQ 邮箱、Apple Mail 与 Gmail。
+- **额度硬保护**：默认仅用 Tavily `basic`（1 credit/次），内置 `MAX_TAVILY_CALLS=10` 单次调用硬上限；无 Key 或触达限额自动无缝降级为免费新闻源与 RSS。
 
-## Architecture
+## 快速上手（4 步上线）
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                    GitHub Actions                        │
-│  cron: 0 0 * * * (UTC) / Vercel cron: 15 0 * * *       │
-├─────────────────────────────────────────────────────────┤
-│  scraper.py          analyze.py        distribute.py    │
-│  ┌──────────┐       ┌──────────┐       ┌────────────┐  │
-│  │ PubMed   │       │ DeepSeek │       │ QQ SMTP    │  │
-│  │ RSS/Atom │  ──▶  │ API      │  ──▶  │ per-user   │  │
-│  │ Preprint │       │ 8-field  │       │ HTML email │  │
-│  │ Trials   │       │ analysis │       │            │  │
-│  └──────────┘       └──────────┘       └────────────┘  │
-│       │                   │                   │         │
-│       ▼                   ▼                   ▼         │
-│  scraped_papers     analysis_daily     Supabase         │
-│  .json              .json              paper_pool       │
-│                                                    │    │
-│  sync_to_supabase.py ◀────────────────────────────┘    │
-│  zotero_sync.py ──▶ Zotero API (14 collections)        │
-└─────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────┐
-│                    Vercel (Next.js 16)                   │
-│  ┌────────────┐  ┌──────────────┐  ┌────────────────┐  │
-│  │ Dashboard  │  │ User Admin   │  │ Email Recipient│  │
-│  │ preferences│  │ management   │  │ management     │  │
-│  └────────────┘  └──────────────┘  └────────────────┘  │
-│                         │                               │
-│                    Supabase                              │
-│  ┌──────────────────────────────────────────────────┐   │
-│  │ user_preferences │ paper_pool │ invite_codes     │   │
-│  │ push_history     │ email_recipients              │   │
-│  └──────────────────────────────────────────────────┘   │
-└─────────────────────────────────────────────────────────┘
-```
+### 1. 初始化 Supabase v2 新表
+打开 Supabase Dashboard → **SQL Editor** → 粘贴并执行 [`supabase/schema_v2.sql`](supabase/schema_v2.sql)。
+新表全部带 `digest_*` 前缀，与旧表完全隔离，执行后会自动写入四大主题和精选 RSS 源。
 
-## Research Areas (17 categories)
+### 2. 配置 GitHub Secrets & Vercel 环境变量
+- **GitHub Repository Secrets**（Settings → Secrets and variables → Actions）：
+  - 新增 `TAVILY_API_KEY`（其余 `SUPABASE_URL`、`SUPABASE_SERVICE_KEY`、`DEEPSEEK_API_KEY`、`EMAIL_*` 沿用现有即可）。
+- **Vercel 环境变量**（项目根目录保持 `web/`）：
+  - 沿用现有 Supabase / SMTP / `GH_PAT` 变量，建议额外添加 `OWNER_EMAIL=你的登录邮箱` 锁定单人访问。
 
-药食同源与植物化学物 | 高尿酸血症与痛风 | 肠道菌群 | 炎症与免疫 | 肥胖与代谢 | 心血管与代谢疾病 | 糖尿病与血糖管理 | 营养流行病学 | 公共卫生营养 | 母婴营养 | 衰老与营养 | 膳食干预与临床营养 | 综述与Meta分析 | 人工智能与数字健康 | 环境与职业健康 | 流行病与卫生统计学 | 全球健康
-
-## Quick Start
-
-### Prerequisites
-
-- Python 3.12+
-- Node.js 22+
-- [Supabase](https://supabase.com) project
-- [DeepSeek API key](https://platform.deepseek.com)
-- QQ email account (for SMTP sending)
-- [Zotero](https://www.zotero.org) account (optional, for auto-import)
-
-### 1. Clone & install
-
+### 3. 本地试跑与邮件预览（不发邮件、不写库）
 ```bash
-git clone https://github.com/w2370270332-source/med-paper-push.git
-cd med-paper-push
-
-# Python deps
 pip install -r requirements.txt
-playwright install chromium --with-deps
-
-# Web deps
-cd web && npm install && cd ..
+python -m engine.run --dry-run
+# 生成预览文件：engine/.output/preview_email.html
 ```
 
-### 2. Set environment secrets
-
-Add these to your GitHub repository secrets (Settings → Secrets and variables → Actions):
-
-| Secret | Description |
-|--------|-------------|
-| `DEEPSEEK_API_KEY` | DeepSeek API key for LLM analysis |
-| `SUPABASE_URL` | Supabase project URL |
-| `SUPABASE_SERVICE_KEY` | Supabase service_role key |
-| `EMAIL_SMTP_HOST` | SMTP server (e.g. `smtp.qq.com`) |
-| `EMAIL_SMTP_PORT` | SMTP port (e.g. `465`) |
-| `EMAIL_SENDER` | Sender email address |
-| `EMAIL_PASSWORD` | SMTP auth code |
-| `ZOTERO_API_KEY` | Zotero API key (optional) |
-| `ZOTERO_USER_ID` | Zotero numeric user ID (optional) |
-
-### 3. Set up Supabase
-
-Run the SQL in [`web/schema.sql`](web/schema.sql) in your Supabase SQL Editor to create all tables and functions.
-
-### 4. Deploy web UI
-
-```bash
-cd web
-npx vercel --prod
-```
-
-Set the following environment variables in Vercel:
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `SUPABASE_SERVICE_KEY`
-- `DEEPSEEK_API_KEY`
-
-### 5. Test locally
-
-```bash
-# Scrape + analyze
-python scraper.py
-python analyze.py --mode daily
-
-# Sync to Supabase
-SUPABASE_URL=xxx SUPABASE_SERVICE_KEY=xxx python sync_to_supabase.py daily
-
-# Dry-run Zotero sync
-python zotero_sync.py --dry-run
-
-# Test distribution
-SUPABASE_URL=xxx SUPABASE_SERVICE_KEY=xxx DISTRIBUTE_FORCE=1 python distribute.py
-```
-
-## Pipeline
-
-| Script | Purpose |
-|--------|---------|
-| `scraper.py` | Multi-source literature fetcher (PubMed + RSS + preprints + trials) |
-| `analyze.py` | LLM deep analysis — 8 fields per paper via DeepSeek API |
-| `sync_to_supabase.py` | Upsert analyzed papers into Supabase paper_pool |
-| `zotero_sync.py` | Create Zotero items with collections, authors, volume/issue/pages |
-| `distribute.py` | Match papers to users, send HTML email via QQ SMTP |
-| `report_generator.py` | Generate daily/weekly markdown reports |
-| `obsidian_notes.py` | Export structured notes to Obsidian vault |
-| `daily_reminder.py` | Email reminder for daily paper review |
-
-## Web UI
-
-Built with Next.js 16 App Router + Ant Design 5 + Supabase.
-
-| Page | Path | Features |
-|------|------|----------|
-| Dashboard | `/dashboard` | 17-area checkboxes, push time/frequency, relevance threshold slider, natural language interest description |
-| Admin — Users | `/admin` | User list, enable/disable, edit preferences in modal |
-| Admin — Emails | `/admin/email-recipients` | Add email-only recipients without registration |
-
-Registration requires an invite code (managed via `invite_codes` table).
-
-## Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| Scraping | [Scrapling](https://github.com/D4Vinci/Scrapling) + Playwright + PubMed E-utilities |
-| LLM | DeepSeek (deepseek-chat), OpenAI-compatible API |
-| Database | Supabase (PostgreSQL) with RLS |
-| Backend | Python scripts orchestrated by GitHub Actions |
-| Frontend | Next.js 16 + Ant Design 5 + Tailwind CSS 4 |
-| Auth | Supabase Auth + email invite codes |
-| Email | QQ SMTP (smtplib.SMTP_SSL) + HTML templates |
-| Reference | Zotero REST API (batch create + collections) |
-| Scheduling | GitHub Actions cron + Vercel cron dual trigger |
-| Deploy | Vercel (web) + GitHub Actions (pipeline) |
-
-## License
-
-MIT
-
----
-
-Built with [Claude Code](https://claude.ai/code).
+### 4. 开启自动推送
+1. 推送代码到 `master`，等待 Vercel 自动部署生效；
+2. 登录你的网址 → 进入「推送设置」填好收件邮箱与网页地址 → 点「发送样式测试邮件」确认 QQ 邮箱渲染效果；
+3. 点「立即抓取并推送邮件」验收第一期真实简报；
+4. 确认满意后，在 `.github/workflows/digest.yml` 中取消 `schedule:` 注释并开启网页端「定时自动推送」开关。

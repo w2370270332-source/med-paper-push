@@ -12,29 +12,28 @@ export async function createServerSupabase() {
           return cookieStore.getAll();
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options),
-          );
+          try {
+            cookiesToSet.forEach(({ name, value, options }) =>
+              cookieStore.set(name, value, options),
+            );
+          } catch {
+            // Called from a Server Component where setting cookies is not allowed
+          }
         },
       },
     },
   );
 }
 
-export async function getSession() {
-  const supabase = await createServerSupabase();
-  const { data } = await supabase.auth.getSession();
-  return data.session;
-}
-
-export async function getUser() {
+export async function getOwnerUser() {
   const supabase = await createServerSupabase();
   const { data } = await supabase.auth.getUser();
-  return data.user;
-}
+  const user = data.user;
+  if (!user) return null;
 
-export async function isAdmin() {
-  const supabase = await createServerSupabase();
-  const { data } = await supabase.auth.getUser();
-  return data.user?.app_metadata?.role === "admin";
+  const ownerEmail = (process.env.OWNER_EMAIL || "").trim().toLowerCase();
+  if (ownerEmail && (user.email || "").toLowerCase() !== ownerEmail) {
+    return null;
+  }
+  return user;
 }

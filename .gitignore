@@ -1,4 +1,7 @@
 # Secrets
+.env
+.env.*
+!.env.example
 .env.email.json
 *.secret
 *.key
@@ -11,23 +14,21 @@ __pycache__/
 .venv/
 venv/
 
-# Output
-scraped_papers.json
-report.md
-report_daily.md
-report_weekly.md
-analysis_daily.json
-analysis_weekly.json
+# Local preview & generated output
+engine/.output/
+preview_email.html
 
-# IDE
+# Legacy local folder (untracked)
+obsidian/
+
+# IDE & Agent local config
 .vscode/
 .idea/
+.claude/
+web/.claude/
+.cc/
+.vercel
 
 # OS
 Thumbs.db
 .DS_Store
-
-# cc-connect
-.cc/
-
-.vercel

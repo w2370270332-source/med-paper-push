@@ -1,7 +1,6 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login", "/register", "/api"];
+const PUBLIC_PATHS = ["/login", "/api"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -10,8 +9,6 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // For protected routes, perform optimistic auth check
-  // Full auth enforcement happens in page components and API routes
   return NextResponse.next();
 }
 
