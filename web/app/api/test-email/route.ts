@@ -99,7 +99,7 @@ export async function POST(request: Request) {
     });
 
     await transporter.sendMail({
-      from: `"${siteTitle}" <${sender}>`,
+      from: sender,
       to,
       subject,
       html,

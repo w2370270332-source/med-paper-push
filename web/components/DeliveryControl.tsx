@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import {
-  Check,
   Loader2,
   Mail,
   Play,
@@ -448,32 +447,30 @@ export function DeliveryControl({
             recentEditions.map((ed) => {
               const badge = STATUS_BADGE[ed.email_status] || STATUS_BADGE.draft;
               return (
-                <div
-                  key={ed.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-xs"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono font-semibold text-[#1C1917]">
-                      #{String(ed.edition_number).padStart(2, "0")}
-                    </span>
-                    <span className="text-[#57534E]">{ed.edition_date}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${badge.cls}`}>
-                      {badge.label}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-4 text-[#8C857B]">
-                    <span>精选 {ed.item_count} 条</span>
-                    {typeof ed.stats?.tavily_calls === "number" && (
-                      <span>Tavily {ed.stats.tavily_calls} 次</span>
-                    )}
-                    {ed.sent_to && <span className="hidden sm:inline">{ed.sent_to}</span>}
-                    {ed.email_error && (
-                      <span title={ed.email_error} className="text-[#991B1B]">
-                        <Check className="hidden" />
-                        错误详情见日志
+                <div key={ed.id} className="px-5 py-3.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono font-semibold text-[#1C1917]">
+                        #{String(ed.edition_number).padStart(2, "0")}
                       </span>
-                    )}
+                      <span className="text-[#57534E]">{ed.edition_date}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${badge.cls}`}>
+                        {badge.label}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-4 text-[#8C857B]">
+                      <span>精选 {ed.item_count} 条</span>
+                      {typeof ed.stats?.tavily_calls === "number" && (
+                        <span>Tavily {ed.stats.tavily_calls} 次</span>
+                      )}
+                      {ed.sent_to && <span className="hidden sm:inline">{ed.sent_to}</span>}
+                    </div>
                   </div>
+                  {ed.email_error && (
+                    <div className="mt-2 rounded-lg bg-[#FDF2F2] border border-[#F5D0D0] px-3 py-1.5 text-[11.5px] text-[#991B1B] break-all">
+                      失败原因：{ed.email_error}
+                    </div>
+                  )}
                 </div>
               );
             })

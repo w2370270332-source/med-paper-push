@@ -6,9 +6,7 @@ import html
 import re
 import smtplib
 from email.header import Header
-from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
-from email.utils import formataddr
 
 from .config import get_smtp_config
 from .models import CuratedItem, DigestEdition, SettingsConfig
@@ -291,14 +289,11 @@ def send_newsletter_email(
     if not sender or not password or not to_addr:
         return False, "SMTP 配置或收件人邮箱不完整（需要 EMAIL_SENDER / EMAIL_PASSWORD / recipient_email）"
 
-    msg = MIMEMultipart("alternative")
-    msg["From"] = formataddr((str(Header(settings.site_title or "Daily Briefing", "utf-8")), sender))
-    msg["To"] = to_addr
     subject = f"{settings.site_title} #{edition.edition_number:02d}｜{edition.edition_date}（{edition.item_count} 条精选）"
+    msg = MIMEText(html_body, "html", "utf-8")
+    msg["From"] = sender
+    msg["To"] = to_addr
     msg["Subject"] = Header(subject, "utf-8")
-
-    msg.attach(MIMEText(render_plain_text(edition), "plain", "utf-8"))
-    msg.attach(MIMEText(html_body, "html", "utf-8"))
 
     try:
         if port == 465:
