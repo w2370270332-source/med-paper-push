@@ -1,12 +1,3 @@
 {
-  "crons": [
-    {
-      "path": "/api/cron?mode=daily",
-      "schedule": "15 0 * * *"
-    },
-    {
-      "path": "/api/cron?mode=weekly",
-      "schedule": "15 12 * * 0"
-    }
-  ]
+  "crons": []
 }

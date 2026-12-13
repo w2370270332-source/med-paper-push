@@ -30,6 +30,15 @@ export async function GET(request: Request) {
   const now = new Date();
   const results: string[] = [];
 
+  if (process.env.PUSH_ENABLED !== "true") {
+    return NextResponse.json({
+      ok: true,
+      disabled: true,
+      results: [],
+      time: now.toISOString(),
+    });
+  }
+
   if (mode === "daily") {
     // Vercel cron 只负责弥补 GitHub cron 的空窗：每天 8:00 北京触发日报
     const ok = await triggerWorkflow("daily-push.yml");

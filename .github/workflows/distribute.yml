@@ -1,10 +1,7 @@
 name: 分发推送
 
 on:
-  schedule:
-    # Skip 00:00-00:45 UTC window (daily-push runs distribute)
-    - cron: "15,30,45 0 * * *"
-    - cron: "*/15 1-23 * * *"
+  # 2026-12-13: 定时推送已停用，仅保留手动触发
   workflow_dispatch:
     inputs:
       force:

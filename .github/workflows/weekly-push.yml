@@ -5,9 +5,7 @@ concurrency:
   cancel-in-progress: true
 
 on:
-  schedule:
-    # 每周日北京时间 20:00 (UTC+8) → UTC 12:00
-    - cron: "0 12 * * 0"
+  # 2026-12-13: 定时推送已停用，仅保留手动触发
   workflow_dispatch:
 
 jobs:
