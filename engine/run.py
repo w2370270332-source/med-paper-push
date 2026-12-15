@@ -49,10 +49,12 @@ def _should_run_now(settings: SettingsConfig, store: DigestStore, now_bj: dateti
         if weekday_str not in target_days:
             return False, f"周报模式仅在周 {target_days} 发送，今天是周 {weekday_str}"
 
-    # Check Beijing HH:MM push_time (run once current time >= push_time)
+    # Check Beijing HH:MM push_time (allow 2-minute early tolerance for cron jitter)
     try:
         hh, mm = [int(x) for x in (settings.push_time or "08:00").split(":")[:2]]
-        if (now_bj.hour, now_bj.minute) < (hh, mm):
+        now_mins = now_bj.hour * 60 + now_bj.minute
+        target_mins = hh * 60 + mm
+        if now_mins + 2 < target_mins:
             return False, f"尚未到达设定推送时间 {settings.push_time}（当前 {now_bj:%H:%M}）"
     except Exception:
         pass

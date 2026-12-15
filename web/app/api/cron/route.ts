@@ -4,13 +4,14 @@ const GITHUB_TOKEN = (process.env.GH_PAT || "").trim();
 const REPO = process.env.GITHUB_REPO || "w2370270332-source/med-paper-push";
 const BRANCH = process.env.GITHUB_BRANCH || "master";
 
-export async function GET() {
-  if (process.env.PUSH_ENABLED !== "true") {
-    return NextResponse.json({
-      ok: true,
-      disabled: true,
-      message: "Cron kill switch active (set PUSH_ENABLED=true to enable).",
-    });
+export async function GET(request: Request) {
+  // Optional Vercel CRON_SECRET verification when configured
+  const cronSecret = (process.env.CRON_SECRET || "").trim();
+  if (cronSecret) {
+    const authHeader = request.headers.get("authorization") || "";
+    if (authHeader !== `Bearer ${cronSecret}`) {
+      return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+    }
   }
 
   if (!GITHUB_TOKEN) {
@@ -18,6 +19,8 @@ export async function GET() {
   }
 
   try {
+    // Dispatches with force=false so Supabase digest_settings.push_enabled
+    // and has_sent_today() remain the single source of truth.
     const resp = await fetch(
       `https://api.github.com/repos/${REPO}/actions/workflows/digest.yml/dispatches`,
       {

@@ -2,14 +2,14 @@ name: Daily Briefing Pipeline
 
 concurrency:
   group: daily-briefing
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 on:
-  # 每天北京时间 08:05 运行（避开 UTC 00:00 整点拥堵且确保 >= 08:00 门控）
-  # 08:35 为静默兜底重试：若 08:05 已成功发送，has_sent_today 会直接跳过（0 额度消耗）
+  # 主通道由 Vercel Cron 每天 UTC 00:00（北京 08:00–08:59）通过 API 主动触发
+  # 此处保留 GitHub schedule 作为二道兜底（避开整点高峰）；has_sent_today 会防止重复发信
   schedule:
-    - cron: "5 0 * * *"
-    - cron: "35 0 * * *"
+    - cron: "15 0 * * *"
+    - cron: "45 0 * * *"
   workflow_dispatch:
     inputs:
       force:
